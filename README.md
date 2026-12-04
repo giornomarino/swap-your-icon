@@ -4,6 +4,22 @@ English · [中文](README.zh-CN.md)
 
 Change the icons of apps on macOS and Windows: pick an app → drop in an image → click **Apply**.
 
+## Download & Install
+
+Download the installer for your system from [Releases](../../releases):
+
+| System | File |
+|---|---|
+| Mac (Intel & Apple Silicon) | `Swap.Your.Icon_<version>_universal.dmg` |
+| Windows | `Swap.Your.Icon_<version>_x64-setup.exe` |
+
+Mac: Open the `.dmg` and drag **Swap Your Icon** into **Applications**. The app is not signed with an Apple Developer certificate, so macOS will block it on first launch:
+
+- If it says **"cannot be verified"**: open **System Settings → Privacy & Security** and click **Open Anyway**.
+- If it says **"is damaged"**: run `xattr -dr com.apple.quarantine "/Applications/Swap Your Icon.app"` in Terminal.
+
+Windows: Run the installer. If Windows SmartScreen appears, click **More info → Run anyway**.
+
 ## Features
 
 - **Drop an image to swap**: PNG / JPG / WebP / BMP / GIF / ICO / TIFF. Choose *Original*, *Rounded* or *Circle* — *Rounded* crops to Apple's icon grid automatically.
@@ -19,39 +35,5 @@ Change the icons of apps on macOS and Windows: pick an app → drop in an image 
 
 | | What changes | Limits |
 |---|---|---|
-| macOS | Sets a custom icon on the `.app` with `NSWorkspace setIcon:forFile:` (the same mechanism as pasting an icon in Finder's Get Info) | Built-in apps (Safari, anything in /System/Applications) are SIP-protected; root-owned apps (e.g. App Store apps) ask for your admin password; macOS may require allowing Swap Your Icon under Privacy & Security → App Management |
+| macOS | Sets a custom icon on the `.app` (the same mechanism as pasting an icon in Finder's Get Info) | Built-in apps (Safari, anything in `/System/Applications`) are SIP-protected; root-owned apps (e.g. App Store apps) ask for your admin password; macOS may require allowing Swap Your Icon under **Privacy & Security → App Management** |
 | Windows | Every `.lnk` in the Start menu, desktop and pinned taskbar items pointing at the program, plus `.url` shortcuts (e.g. Steam games) | The exe is never modified (signatures stay intact); shortcuts shared by all users trigger UAC; the taskbar sometimes needs “Restart Explorer” to refresh |
-
-When admin rights are needed, the app relaunches itself elevated with `--elevated <job file>` and runs only those changes — one prompt per operation.
-
-## Download
-
-Grab the latest `.dmg` (macOS, universal) or `setup.exe` (Windows) from [Releases](../../releases).
-
-The macOS build isn't notarized. On first launch, right-click the app → Open, or run `xattr -cr "/Applications/Swap Your Icon.app"`.
-
-## Build from source
-
-Requires stable Rust and the Tauri CLI 2:
-
-```bash
-cargo install tauri-cli --version "^2" --locked
-cd src-tauri
-cargo tauri dev      # run in development
-cargo tauri build    # package: .dmg on macOS, setup.exe on Windows
-```
-
-The front end is plain HTML/CSS/JS in `ui/` — no npm needed. Pushing a tag (e.g. `6703`) builds both platforms on GitHub Actions and publishes a release.
-
-## Project layout
-
-```
-ui/                     interface (index.html / style.css / app.js / i18n.js)
-src-tauri/src/
-  main.rs               entry point; handles the --elevated child process
-  lib.rs                records, restore, auto-reapply, batch matching, themes, tray, commands
-  i18n.rs               system-language detection
-  imaging.rs            cropping, rounded/circle masks, PNG / multi-size ICO output
-  platform/mac.rs       macOS implementation
-  platform/win.rs       Windows implementation
-```
