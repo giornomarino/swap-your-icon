@@ -4,6 +4,22 @@
 
 给 Mac 和 Windows 上的应用换图标：选应用 → 拖入图片 → 点「应用」。
 
+## 下载使用
+
+在 [Releases](../../releases) 下载对应的安装包：
+
+| 系统 | 文件 |
+|---|---|
+| Mac（Intel 和 Apple 芯片通用） | `Swap.Your.Icon_版本号_universal.dmg` |
+| Windows | `Swap.Your.Icon_版本号_x64-setup.exe` |
+
+Mac：打开 `.dmg`，把「Swap Your Icon」拖进「应用程序」。应用没有苹果开发者签名，第一次打开会被系统拦截：
+
+- 提示“无法验证开发者”：到「系统设置 → 隐私与安全性」点「仍要打开」
+- 提示“已损坏”：在终端执行 `xattr -dr com.apple.quarantine "/Applications/Swap Your Icon.app"`
+
+Windows：运行安装程序即可；如出现 SmartScreen 提示，点「更多信息 → 仍要运行」。
+
 ## 功能
 
 - **拖入图片即换**：支持 PNG / JPG / WebP / BMP / GIF / ICO / TIFF。可选「原样 / 圆角方形 / 圆形」，圆角方形按 Apple 图标网格自动裁切留边。
@@ -15,42 +31,9 @@
 - 一键更新：启动时自动检查 GitHub Releases 上的新版本，在设置里一键下载（SHA-256 校验）、安装并重启。
 - 多选：⌘/Ctrl 点击、Shift 连选、⌘/Ctrl+A 全选，可以把同一张图片套到多个应用上。
 
-## 各平台原理
+## 各平台说明
 
 | | 改的是什么 | 限制 |
 |---|---|---|
-| macOS | 用 `NSWorkspace setIcon:forFile:` 给 `.app` 设置自定义图标（和 Finder「显示简介」里粘贴图标同一机制） | 系统自带应用（Safari、/System/Applications 下的）受 SIP 保护改不了；root 拥有的应用（如 App Store 应用）会弹管理员密码框；首次可能需要在「隐私与安全性 → App 管理」里允许 Swap Your Icon |
-| Windows | 开始菜单、桌面、任务栏固定项里指向该程序的所有 `.lnk`，以及 Steam 游戏等用的 `.url` 的图标 | 不改 exe（不破坏签名）；所有用户共用的快捷方式会弹 UAC；任务栏图标偶尔要「重启资源管理器」才更新 |
-
-需要管理员权限时，Swap Your Icon 会以 `--elevated <任务文件>` 参数提权启动自身，只执行那几条修改，一次操作只弹一次授权框。
-
-数据保存在应用数据目录（设置里有「打开数据文件夹」）：`state.json` 记录、`images/` 处理后的图标、`backup/` 原有自定义图标备份、`themes/` 主题。
-
-## 构建
-
-需要 Rust（stable）和 Tauri CLI 2：
-
-```bash
-cargo install tauri-cli --version "^2" --locked
-cd src-tauri
-cargo tauri dev          # 开发运行
-cargo tauri build        # 打包：Mac 出 .dmg，Windows 出 setup.exe 安装程序
-```
-
-前端是纯 HTML/CSS/JS（`ui/`），不需要 npm。
-
-**不想在本地装环境**：把项目推到 GitHub，在 Actions 里手动运行 `build`（或推一个 `v0.1.0` 这样的 tag），会同时产出 Mac 通用版 .dmg 和 Windows 安装包。
-
-未签名的 Mac 版第一次打开：右键 → 打开；或者 `xattr -cr "/Applications/Swap Your Icon.app"`。
-
-## 项目结构
-
-```
-ui/                     界面（index.html / style.css / app.js）
-src-tauri/src/
-  main.rs               入口；处理 --elevated 提权子进程
-  lib.rs                记录、还原、自动重套、批量匹配、主题、托盘、命令
-  imaging.rs            裁切、圆角/圆形遮罩、PNG / 多尺寸 ICO 输出
-  platform/mac.rs       macOS 实现
-  platform/win.rs       Windows 实现
-```
+| macOS | 给 `.app` 设置自定义图标（和 Finder「显示简介」里粘贴图标同一机制） | 系统自带应用（Safari、`/System/Applications` 下的）受系统保护改不了；root 拥有的应用（如 App Store 应用）会弹管理员密码框；首次可能需要在「隐私与安全性 → App 管理」里允许 Swap Your Icon |
+| Windows | 开始菜单、桌面、任务栏固定项里指向该程序的所有快捷方式（`.lnk`）以及 Steam 游戏等用的 `.url` 图标 | 不改原程序（不破坏签名）；所有用户共用的快捷方式会弹管理员授权；任务栏图标偶尔要「重启资源管理器」才更新 |
